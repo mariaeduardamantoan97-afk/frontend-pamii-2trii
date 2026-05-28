@@ -5,11 +5,13 @@ import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { ListUsuarioDto } from './dto/list-usuario.dto';
 import { DeleteUsuarioDto } from './dto/delete-usuario.dto';
+import { Public } from '../auth/public.decorator';
 
 @Controller('usuario')
 export class UsuarioController {
     constructor(private readonly usuarioService: UsuarioService) {}
 
+    @Public()
     @Post()
     async create(@Body() createUsuarioDto: CreateUsuarioDto): Promise<IUsuarioOutput> {
         return await this.usuarioService.create(createUsuarioDto);
@@ -33,11 +35,6 @@ export class UsuarioController {
     @Get('perfil/:perfil')
     async findByPerfil(@Param('perfil') perfil: number): Promise<IUsuarioOutput> {
         return await this.usuarioService.findByPerfil(perfil);
-    }
-
-    @Post('login')
-    async login(usuario: string, senha: string): Promise<IUsuarioOutput> {
-        return await this.usuarioService.login(usuario, senha);
     }
 
     @Patch(':id')
