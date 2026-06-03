@@ -9,17 +9,11 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async validateUser(usuario: string, senha: string) {
-    const user = await this.usuarioService.findByUsuario(usuario);
-    if (user && user.senha === senha) {
-      return user;
-    }
-    return null;
-  }
-
   async login(usuario: string, senha: string) {
-    const user = await this.validateUser(usuario, senha);
-    if (!user) {
+    let user;
+    try {
+      user = await this.usuarioService.login(usuario, senha);
+    } catch {
       throw new UnauthorizedException('Usuário ou senha inválidos');
     }
 
