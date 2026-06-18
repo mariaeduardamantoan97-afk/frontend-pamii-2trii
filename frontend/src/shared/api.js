@@ -1,41 +1,57 @@
 const API_BASE = 'http://localhost:3000';
 
+function authHeaders() {
+  const token = localStorage.getItem('token');
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  };
+}
+
+async function handleResponse(response) {
+  if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem('token');
+      window.location.href = '/login';
+    }
+    const error = await response.json();
+    throw new Error(error.message || 'Erro na requisição');
+  }
+  return response.json();
+}
+
 export const api = {
-  async post(path, body) {
+  async post(path, body, authenticated = false) {
+    const headers = authenticated ? authHeaders() : { 'Content-Type': 'application/json' };
     const response = await fetch(API_BASE + path, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify(body),
     });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || 'Erro na requisição');
-    }
-
-    return response.json();
+    return handleResponse(response);
   },
 
   async get(path) {
-    const token = localStorage.getItem('token');
     const response = await fetch(API_BASE + path, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: authHeaders(),
     });
+    return handleResponse(response);
+  },
 
-    if (!response.ok) {
-      if (response.status === 401) {
-        localStorage.removeItem('token');
-        window.location.href = '/login';
-      }
-      const error = await response.json();
-      throw new Error(error.message || 'Erro na requisição');
-    }
+  async patch(path, body) {
+    const response = await fetch(API_BASE + path, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify(body),
+    });
+    return handleResponse(response);
+  },
 
-    return response.json();
+  async delete(path) {
+    const response = await fetch(API_BASE + path, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    return handleResponse(response);
   }
 };

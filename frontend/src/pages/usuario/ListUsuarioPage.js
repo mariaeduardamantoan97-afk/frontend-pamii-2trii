@@ -2,6 +2,7 @@ import './ListUsuarioPage.css'
 import { createHeader } from '../../shared/Header.js'
 import { logout } from '../../shared/util.js';
 import { isAuthenticated } from '../../shared/auth.js';
+import { api } from '../../shared/api.js';
 
 const pageName = 'Usuário';
 
@@ -17,48 +18,37 @@ class ListUsuarioPage extends HTMLElement {
             ${cabecalho}
             <ion-content>
                 <div class="list-usuario"></div>
+                <div class="ion-padding">
+                    <ion-button expand="block" id="btn-novo-usuario">
+                        <ion-icon name="add-circle" slot="start" style="margin-right: 8px;"></ion-icon>
+                        Novo Usuário
+                    </ion-button>
+                </div>
             </ion-content>
         `;
         this.querySelector('#logout-btn')
         .addEventListener('click', logout);
+        this.querySelector('#btn-novo-usuario')
+        .addEventListener('click', () => {
+            document.querySelector('ion-router').push('/usuario/create', 'forward');
+        });
 
-         // buscando os usuarios
-        const usuarios = this.fetchUsuarios() || [];
-        
-        // renderizando os usuarios no HTML
-        this.renderUsuarios(usuarios);
+        this.carregarUsuarios();
     }
 
-    fetchUsuarios() {
-        return [
-            {
-                "id": 1,
-                "nome": "Diego Pires",
-                "usuario": "diego.pires",
-                "senha": "123abc@",
-                "perfil": 1
-            },
-            {
-                "id": 2,
-                "nome": "João da Couves",
-                "usuario": "joao.couve",
-                "senha": "123abc@",
-                "perfil": 0
-            },
-            {
-                "id": 3,
-                "nome": "Fulano da Silva",
-                "usuario": "fulano.silva",
-                "senha": "123abc@",
-                "perfil": 0
-            }
-        ]
+    async carregarUsuarios() {
+        try {
+            const usuarios = await api.get('/usuario');
+            this.renderUsuarios(usuarios);
+        } catch (error) {
+            const container = this.querySelector('.list-usuario');
+            container.innerHTML = '<p>Erro ao carregar usuários</p>';
+        }
     }
 
     renderUsuarios(usuarios) {
         const container = this.querySelector(".list-usuario");
 
-        // SE USUARIO VAZIO, MOSTRAR MENSAGEM AO USUÁRIO
         if (usuarios.length === 0) {
             container.innerHTML = '<p> Nenhum usuario encontrado </p>'
             return;
@@ -90,6 +80,52 @@ class ListUsuarioPage extends HTMLElement {
             `).join('');
     
         container.innerHTML = `<ion-list>${usuarioItems}</ion-list>`;
+
+        container.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                document.querySelector('ion-router').push(`/usuario/edit/${id}`, 'forward');
+            });
+        });
+
+        container.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-id');
+                const confirmAlert = document.createElement('ion-alert');
+                confirmAlert.header = 'Confirmar exclusão';
+                confirmAlert.message = 'Tem certeza que deseja excluir este usuário?';
+                confirmAlert.buttons = [
+                    { text: 'Cancelar', role: 'cancel' },
+                    {
+                        text: 'Excluir',
+                        role: 'destructive',
+                        handler: async () => {
+                            try {
+                                await api.delete('/usuario/' + id);
+                                const toast = document.createElement('ion-toast');
+                                toast.message = 'Usuário excluído com sucesso!';
+                                toast.color = 'success';
+                                toast.duration = 2000;
+                                toast.position = 'bottom';
+                                document.body.appendChild(toast);
+                                await toast.present();
+                                this.carregarUsuarios();
+                            } catch (error) {
+                                const toast = document.createElement('ion-toast');
+                                toast.message = error.message || 'Erro ao excluir usuário';
+                                toast.color = 'danger';
+                                toast.duration = 3000;
+                                toast.position = 'bottom';
+                                document.body.appendChild(toast);
+                                await toast.present();
+                            }
+                        }
+                    }
+                ];
+                document.body.appendChild(confirmAlert);
+                await confirmAlert.present();
+            });
+        });
     }
 }
 

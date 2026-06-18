@@ -2,6 +2,7 @@ import './CadUsuarioPage.css'
 import { createHeader } from '../../shared/Header.js'
 import { logout } from '../../shared/util.js';
 import { isAuthenticated } from '../../shared/auth.js';
+import { api } from '../../shared/api.js';
 
 const pageName = 'Cadastrar Usuario';
 
@@ -54,8 +55,37 @@ class CadUsuarioPage extends HTMLElement {
         this.querySelector('#logout-btn')
         .addEventListener('click', logout);
         this.querySelector('#btn-cancelar').addEventListener('click',
-            
             () => window.history.back());
+
+        this.querySelector('#form-usuario').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = {
+                nome: formData.get('nome'),
+                usuario: formData.get('usuario'),
+                senha: formData.get('senha'),
+                perfil: parseInt(formData.get('perfil')),
+            };
+            try {
+                await api.post('/usuario', data);
+                const toast = document.createElement('ion-toast');
+                toast.message = 'Usuário cadastrado com sucesso!';
+                toast.color = 'success';
+                toast.duration = 2000;
+                toast.position = 'bottom';
+                document.body.appendChild(toast);
+                await toast.present();
+                document.querySelector('ion-router').push('/usuario/list', 'forward');
+            } catch (error) {
+                const toast = document.createElement('ion-toast');
+                toast.message = error.message || 'Erro ao cadastrar usuário';
+                toast.color = 'danger';
+                toast.duration = 3000;
+                toast.position = 'bottom';
+                document.body.appendChild(toast);
+                await toast.present();
+            }
+        });
     }
 }
 
